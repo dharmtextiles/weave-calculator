@@ -240,6 +240,18 @@ body.nbopen{overflow:hidden}
 /* ---- TFO page / Note page ---- */
 .tfo-kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:2px 22px}
 .tfo-note{margin-top:8px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:13px;white-space:pre-wrap}
+
+/* ---- TFO page: bigger typing, yarn name half width, bold TPM ---- */
+#tfpage input:not([type=checkbox]),#tfpage textarea,#tfl input{font-size:17px;padding:8px 10px}
+#tfpage .tfname{flex:0 0 38%;min-width:240px}
+#tfpage .tpmin{width:130px;font-weight:800;font-size:19px}
+#tfpage .tfo-grid label.fit{width:210px!important}
+#tfpage .tfo-grid label.fit>span,#tfpage .tfo-br label,#tfpage .dr-cnt{font-size:13px}
+.tfo-br input{width:120px}
+.tfo-tpm{font-size:15px;margin-left:4px;color:#334155}
+.tfo-tpm b{font-weight:800;font-size:18px;color:#0f172a}
+.tfo-card .tfo-h b:first-child{font-size:17px}
+.tfo-card .kv{font-size:14.5px}
 </style></head>
 <body>
 <button class="menubtn" id="menubtn" aria-label="Open menu" aria-expanded="false"><span class="bars">☰</span> Menu</button>
@@ -262,6 +274,7 @@ body.nbopen{overflow:hidden}
  <div class="grp">TEXT SIZE</div>
  <div class="fsz"><button type="button" data-fs="-" aria-label="Decrease text size">A−</button><span id="fsv">100%</span><button type="button" data-fs="+" aria-label="Increase text size">A+</button><button type="button" data-fs="0" class="rs">Reset</button></div>
  <div class="sp"></div>
+ <div style="font-size:10px;color:#94a3b8;text-align:center;padding:2px 0 6px">Version 9 · 26 Nov 2026 · yarn notes</div>
  <button class="bk" data-a="upload"><b>Upload PDF / image</b><small>Read peg plan, drawing, details</small></button>
  <input type="file" id="upl" accept=".pdf,application/pdf,image/*" hidden>
  <button class="bk" data-gd="1"><b>☁ Google Drive sync</b><small id="gdsub">Back up &amp; sync across devices</small></button>
@@ -896,7 +909,7 @@ const TF={tfooff(d){tfoOf(S[d.kind][+d.i]).off=1;render()},tfoon(d){tfoOf(S[d.ki
  tfobadd(d){tfoOf(S[d.kind][+d.i])[d.part].push({mm:'',n:''});render()},tfobdel(d){const a=tfoOf(S[d.kind][+d.i])[d.part];if(a.length>1)a.splice(+d.j,1);render()}};
 
 /* ---------- Note (notebook pages in Warp and Weft) ---------- */
-const nbOf=kind=>{if(kind==='main'){nbmFix();return NBM}if(!S.nb||typeof S.nb!=='object')S.nb={};let b=S.nb[kind];if(!b||!Array.isArray(b.pages)||!b.pages.length){b=S.nb[kind]={pages:[{id:Date.now(),name:'Page 1',text:''}],cur:0}}if(!(b.cur>=0&&b.cur<b.pages.length))b.cur=0;return b};
+const nbOf=kind=>{if(kind==='main'){nbmFix();return NBM}if(kind==='tfo'){let b=TFC.nb;if(!b||!Array.isArray(b.pages)||!b.pages.length){b=TFC.nb={pages:[{id:Date.now()+'-'+Math.random().toString(36).slice(2,5),name:'Page 1',text:String(TFC.note||''),u:Date.now()}],cur:0};TFC.note=''}if(!(b.cur>=0&&b.cur<b.pages.length))b.cur=0;return b}if(!S.nb||typeof S.nb!=='object')S.nb={};let b=S.nb[kind];if(!b||!Array.isArray(b.pages)||!b.pages.length){b=S.nb[kind]={pages:[{id:Date.now(),name:'Page 1',text:''}],cur:0}}if(!(b.cur>=0&&b.cur<b.pages.length))b.cur=0;return b};
 function nbHTML(kind,full){const N=nbOf(kind),pg=N.pages[N.cur];
  return `<div class="nbbar"><div class="nbtabs">${N.pages.map((q,i)=>`<button type="button" class="nbtab${i===N.cur?' on':''}" data-a="nbsel" data-kind="${kind}" data-i="${i}" title="${esc(q.name)}">${esc(q.name)}</button>`).join('')}<button type="button" class="pb" data-a="nbnew" data-kind="${kind}">+ New page</button></div>
  <div class="nbact"><button type="button" class="pb" data-a="nbren" data-kind="${kind}">Rename</button><button type="button" class="pb" data-a="nbdel" data-kind="${kind}">Delete page</button><button type="button" class="pb" data-a="nbcopy" data-kind="${kind}">Copy all</button><button type="button" class="pb" data-a="nbpaste" data-kind="${kind}">Paste</button>${full?'<button type="button" class="btn" data-a="nbclose">✕ Close full page</button>':`<button type="button" class="btn p" data-a="nbfull" data-kind="${kind}">Open full page</button>`}<span class="nbst" data-nbs>Saved automatically</span></div></div>
@@ -904,14 +917,14 @@ function nbHTML(kind,full){const N=nbOf(kind),pg=N.pages[N.cur];
 function nbRefresh(focus){document.querySelectorAll('.nb[data-nb]').forEach(el=>{el.innerHTML=nbHTML(el.dataset.nb,el.classList.contains('nbfull'))});const t=document.querySelector('#nbfull textarea')||document.querySelector('.nb textarea');if(t&&focus!==false)t.focus()}
 function nbStatus(t){document.querySelectorAll('[data-nbs]').forEach(e=>e.textContent=t)}
 let nbT=null;
-const nbFlush=()=>{if(nbT){clearTimeout(nbT);nbT=null;save();nbmSave();nbStatus('Saved ✓ '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}))}};
+const nbFlush=()=>{if(nbT){clearTimeout(nbT);nbT=null;save();nbSaveAll();nbStatus('Saved ✓ '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}))}};
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.nbt===undefined)return;const N=nbOf(t.dataset.nbt);N.pages[N.cur].text=t.value;N.pages[N.cur].u=Date.now();nbStatus('Saving…');clearTimeout(nbT);nbT=setTimeout(nbFlush,300)});
 window.addEventListener('pagehide',nbFlush);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('nbfull')){NB.nbclose()}});
-const NB={nbsel(d){nbFlush();const N=nbOf(d.kind);N.cur=+d.i;save();nbmSave();nbRefresh()},
- nbnew(d){nbFlush();const N=nbOf(d.kind);N.pages.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,5),name:'Page '+(N.pages.length+1),text:'',u:Date.now()});N.cur=N.pages.length-1;save();nbmSave();nbRefresh()},
- nbren(d){const N=nbOf(d.kind),pg=N.pages[N.cur],nm=prompt('Page name:',pg.name);if(nm===null)return;if(!nm.trim())return;pg.name=nm.trim();pg.u=Date.now();save();nbmSave();nbRefresh(false)},
- nbdel(d){nbFlush();const N=nbOf(d.kind),pg=N.pages[N.cur];if(N.pages.length<2){if(confirm('This is the only page. Clear its text?')){pg.text='';pg.u=Date.now();save();nbmSave();nbRefresh()}return}if(!confirm('Delete page "'+pg.name+'"?'))return;if(d.kind==='main'&&window.DriveSync)DriveSync.tomb2('notes',pg.id);N.pages.splice(N.cur,1);N.cur=Math.max(0,N.cur-1);save();nbmSave();nbRefresh()},
+const NB={nbsel(d){nbFlush();const N=nbOf(d.kind);N.cur=+d.i;save();nbSaveAll();nbRefresh()},
+ nbnew(d){nbFlush();const N=nbOf(d.kind);N.pages.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,5),name:'Page '+(N.pages.length+1),text:'',u:Date.now()});N.cur=N.pages.length-1;save();nbSaveAll();nbRefresh()},
+ nbren(d){const N=nbOf(d.kind),pg=N.pages[N.cur],nm=prompt('Page name:',pg.name);if(nm===null)return;if(!nm.trim())return;pg.name=nm.trim();pg.u=Date.now();save();nbSaveAll();nbRefresh(false)},
+ nbdel(d){nbFlush();const N=nbOf(d.kind),pg=N.pages[N.cur];if(N.pages.length<2){if(confirm('This is the only page. Clear its text?')){pg.text='';pg.u=Date.now();save();nbSaveAll();nbRefresh()}return}if(!confirm('Delete page "'+pg.name+'"?'))return;if(d.kind==='main'&&window.DriveSync)DriveSync.tomb2('notes',pg.id);N.pages.splice(N.cur,1);N.cur=Math.max(0,N.cur-1);save();nbSaveAll();nbRefresh()},
  nbcopy(d){const t=document.querySelector(`textarea[data-nbt="${d.kind}"]`),txt=t?t.value:'';const ok=()=>nbStatus('Copied ✓');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>{t.select();document.execCommand('copy');ok()});else{t.select();document.execCommand('copy');ok()}},
  nbpaste(d){const t=document.querySelector(`textarea[data-nbt="${d.kind}"]`);if(!t)return;const put=x=>{const a=t.selectionStart||0,b=t.selectionEnd||0;t.value=t.value.slice(0,a)+x+t.value.slice(b);t.selectionStart=t.selectionEnd=a+x.length;t.dispatchEvent(new Event('input',{bubbles:true}));t.focus()};
   if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(put,()=>alert('The browser did not allow reading the clipboard. Click in the page and press Ctrl+V instead.'));else alert('Click in the page and press Ctrl+V to paste.')},
@@ -930,6 +943,8 @@ let NBM=null;try{NBM=JSON.parse(localStorage.getItem('dharm_notes')||'null')}cat
 function nbmFix(){if(!NBM||typeof NBM!=='object'||!Array.isArray(NBM.pages))NBM={pages:[],cur:0};NBM.pages=NBM.pages.filter(q=>q&&typeof q==='object').map(q=>({id:q.id===undefined?'n'+Date.now()+Math.random().toString(36).slice(2,5):q.id,name:String(q.name||'Page'),text:String(q.text||''),u:+q.u||0}));if(!NBM.pages.length)NBM.pages=[{id:'p0',name:'Page 1',text:'',u:0}];if(!(NBM.cur>=0&&NBM.cur<NBM.pages.length))NBM.cur=0}
 nbmFix();
 const nbmSave=()=>{try{localStorage.setItem('dharm_notes',JSON.stringify(NBM));window.DriveSync&&DriveSync.changed()}catch(e){}};
+function tfSyncNb(){if(!TFC||!TFC.id||!TFC.nb)return;const r=TFOS.find(x=>x.id===TFC.id);if(!r)return;if(JSON.stringify(r.s.nb||null)===JSON.stringify(TFC.nb))return;r.s.nb=JSON.parse(JSON.stringify(TFC.nb));r.u=Date.now()}
+const nbSaveAll=()=>{nbmSave();tfSyncNb();tfSave()};
 function restoreExtras(d){if(Array.isArray(d.tfo))d.tfo.forEach(r=>{if(!r||!r.name||!r.s)return;const i=TFOS.findIndex(x=>x.id===r.id||x.name.trim().toLowerCase()===String(r.name).trim().toLowerCase()),rec={id:i>=0?TFOS[i].id:(r.id||Date.now()+'-'+Math.random().toString(36).slice(2,5)),u:Date.now(),name:r.name,s:tfFix(tfCl(r.s))};if(i>=0)TFOS[i]=rec;else TFOS.push(rec)});
  if(d.notes&&Array.isArray(d.notes.pages)){nbmFix();d.notes.pages.forEach(q=>{if(!q||q.id===undefined)return;const i=NBM.pages.findIndex(x=>x.id===q.id);if(i<0)NBM.pages.push({id:q.id,name:String(q.name||'Page'),text:String(q.text||''),u:+q.u||Date.now()});else if((+q.u||0)>(+NBM.pages[i].u||0))NBM.pages[i]={id:q.id,name:String(q.name||'Page'),text:String(q.text||''),u:+q.u}});if(NBM.pages.length>1)NBM.pages=NBM.pages.filter(q=>!(q.id==='p0'&&!q.text&&!(+q.u)))}
  tfSave();nbmSave()}
@@ -940,28 +955,29 @@ const tfSet=(pth,v)=>{const ks=pth.split('.');let o=TFC;for(let i=0;i<ks.length-
 const TI=(pth,l,t='number')=>`<label class="fit" style="width:${fitW(l)}ch"><span>${l}</span><input type="${t}" ${t=='number'?'step="any" min="0"':''} data-tf="${pth}" value="${esc(tfGet(pth)??'')}"></label>`;
 function tfForm(){const t=TFC;
  const balls=(part,label)=>`<div class="tfo-b"><b>${label}</b>${t[part].map((b,j)=>`<div class="tfo-br"><label>Ball size (mm)<input type="number" min="0" step="any" data-tf="${part}.${j}.mm" value="${esc(b.mm)}"></label><span>×</span><label>No. of balls<input type="number" min="0" step="any" data-tf="${part}.${j}.n" value="${esc(b.n)}"></label>${t[part].length>1?`<button class="pb" data-a="tpbdel" data-part="${part}" data-j="${j}" title="Remove">✕</button>`:''}</div>`).join('')}<button class="pb" data-a="tpbadd" data-part="${part}">+ Add ball size</button></div>`;
- return `<div class="tfo-2">${balls('pipe','Balls in pipe')}${balls('cape','Balls in cape')}</div><div class="p-stats" id="tfs"></div><div class="tfo-grid">${TI('tw','Tension in winding')}${TI('tpm','TPM')}${TI('wm','Winding minute')}${TI('et','Estimated time taken (min)')}${TI('wt','Estimated weight in one roll (g)')}${TI('bt','Boiler temperature (°C)')}${TI('bl','Boiler laps time (min)')}</div>
- <label style="display:block;margin-top:10px;font-size:12px;color:var(--mut)">Remarks<textarea data-tf="note" rows="3" style="width:100%">${esc(TFC.note||'')}</textarea></label>`}
+ return `<div class="tfo-2">${balls('pipe','Balls in pipe')}${balls('cape','Balls in cape')}</div><div class="p-stats" id="tfs"></div><div class="tfo-grid">${TI('tw','Tension in winding')}${TI('wm','Winding minute')}${TI('et','Estimated time taken (min)')}${TI('wt','Estimated weight in one roll (g)')}${TI('bt','Boiler temperature (°C)')}${TI('bl','Boiler laps time (min)')}</div>`}
 function tfLive(){const el=document.getElementById('tfs');if(!el)return;const m=tfoSum(TFC);el.innerHTML=`<div class="p-stat">Balls in pipe<b>${pFx(m.bp)}</b></div><div class="p-stat">Balls in cape<b>${pFx(m.bc)}</b></div><div class="p-stat">Total balls<b>${pFx(m.balls)}</b></div><div class="p-stat">Total tension<b>${pFx(m.tension)}</b></div><div class="p-stat">Winding time<b>${tfoMin(TFC.wm)}</b></div>`}
 const tfLine=(l,v)=>(v||v===0)&&String(v).trim()!==''?`<div class="kv"><span>${l}</span><b>${esc(v)}</b></div>`:'';
 function tfCard(r){const t=tfFix(tfCl(r.s)),m=tfoSum(t),bl=a=>a.filter(b=>n(b.mm)||n(b.n)).map(b=>`${esc(b.mm)} mm × ${esc(b.n)}`).join(', ');
- return `<div class="tfo-card"><div class="tfo-h"><b>${esc(r.name)}</b><span class="gb">${new Date(r.u).toLocaleDateString()}</span><span style="flex:1"></span><button class="pb" data-a="tpload" data-id="${esc(r.id)}">Load / edit</button><button class="pb" data-a="tpdel" data-id="${esc(r.id)}">Delete</button></div>
- <div class="tfo-kv">${tfLine('Balls in pipe',bl(t.pipe)?bl(t.pipe)+' ('+pFx(m.bp)+' ball'+(m.bp==1?'':'s')+')':'')}${tfLine('Balls in cape',bl(t.cape)?bl(t.cape)+' ('+pFx(m.bc)+' ball'+(m.bc==1?'':'s')+')':'')}${tfLine('Total balls',m.balls||'')}${tfLine('Total tension',m.tension||'')}${tfLine('Tension in winding',t.tw)}${tfLine('TPM',t.tpm)}${tfLine('Winding minute',t.wm?t.wm+' ('+tfoMin(t.wm)+')':'')}${tfLine('Estimated time taken (min)',t.et)}${tfLine('Est. weight in one roll (g)',t.wt)}${tfLine('Boiler temperature (°C)',t.bt)}${tfLine('Boiler laps time (min)',t.bl)}</div>${t.note?`<div class="tfo-note">${esc(t.note)}</div>`:''}</div>`}
-function tfList(q){q=String(q||'').trim().toLowerCase();const L=TFOS.filter(r=>!q||String(r.name).toLowerCase().includes(q)).sort((a,b)=>(+b.u||0)-(+a.u||0));return L.length?L.map(tfCard).join(''):`<div class="empty">${TFOS.length?'No saved TFO matches your search.':'No saved TFO yet. Fill the form above and press Save TFO.'}</div>`}
-const vTfo=()=>`<h1>TFO</h1><p class="sub">Twisting (two-for-one) details of a yarn. The yarn is typed by hand here — it is not taken from the fabric quality. Press <b>Save TFO</b> to keep it, and look it up in the list below any time.</p>
- <div class="card"><div class="bar"><label class="dr-cnt" style="flex:1;min-width:220px">Yarn name <input type="text" data-tf="name" placeholder="e.g. 30/14 crepe" value="${esc(TFC.name)}" style="width:100%"></label><button class="btn p" data-a="tpsave">Save TFO</button><button class="btn" data-a="tpnew">New TFO</button></div>${TFC.id?'<small style="color:var(--mut)">You are editing a saved TFO — Save TFO updates it.</small>':''}<div id="tfform">${tfForm()}</div></div>
- <div class="card"><div class="p-gh"><b>Saved TFO <span id="tfn">(${TFOS.length})</span></b><span class="p-sp"></span><input id="tfq" placeholder="Search yarn name…" style="max-width:240px"></div><div id="tfl">${tfList('')}</div></div>`;
+ return `<div class="tfo-card"><div class="tfo-h"><b>${esc(r.name)}</b>${(t.tpm!==''&&t.tpm!=null)?`<span class="tfo-tpm">TPM <b>${esc(t.tpm)}</b></span>`:''}<span class="gb">${new Date(r.u).toLocaleDateString()}</span><span style="flex:1"></span><button class="pb" data-a="tpload" data-id="${esc(r.id)}">Load / edit</button><button class="pb" data-a="tpnotes" data-id="${esc(r.id)}">Notes</button><button class="pb" data-a="tpdel" data-id="${esc(r.id)}">Delete</button></div>
+ <div class="tfo-kv">${tfLine('Balls in pipe',bl(t.pipe)?bl(t.pipe)+' ('+pFx(m.bp)+' ball'+(m.bp==1?'':'s')+')':'')}${tfLine('Balls in cape',bl(t.cape)?bl(t.cape)+' ('+pFx(m.bc)+' ball'+(m.bc==1?'':'s')+')':'')}${tfLine('Total balls',m.balls||'')}${tfLine('Total tension',m.tension||'')}${tfLine('Tension in winding',t.tw)}${tfLine('Winding minute',t.wm?t.wm+' ('+tfoMin(t.wm)+')':'')}${tfLine('Estimated time taken (min)',t.et)}${tfLine('Est. weight in one roll (g)',t.wt)}${tfLine('Boiler temperature (°C)',t.bt)}${tfLine('Boiler laps time (min)',t.bl)}</div>${t.note?`<div class="tfo-note">${esc(t.note)}</div>`:''}${((t.nb&&Array.isArray(t.nb.pages))?t.nb.pages:[]).filter(q=>String(q.text||'').trim()).map(q=>`<div class="tfo-note"><b>${esc(q.name)}</b> — ${esc(String(q.text).slice(0,220))}${String(q.text).length>220?'…':''}</div>`).join('')}</div>`}
+function tfList(q){q=String(q||'').trim().toLowerCase();const L=TFOS.filter(r=>!q||String(r.name).toLowerCase().includes(q)).sort((a,b)=>(+b.u||0)-(+a.u||0));return L.length?L.map(tfCard).join(''):`<div class="empty">${TFOS.length?'No saved yarn matches your search.':'No saved yarn yet. Fill the form above and press Save yarn.'}</div>`}
+let tfTab='details';
+const vTfo=()=>`<h1>TFO</h1><p class="sub">Twisting (two-for-one) details of a yarn. The yarn is typed by hand here — it is not taken from the fabric quality. Press <b>Save yarn</b> to keep it, and look it up in the list below any time. Use the <b>Note</b> tab to write anything about the yarn.</p>
+ <div class="card" id="tfpage"><div class="bar"><label class="dr-cnt tfname">Yarn name <input type="text" data-tf="name" placeholder="e.g. 30/14 crepe" value="${esc(TFC.name)}" style="width:100%"></label><label class="dr-cnt">TPM <input type="number" step="any" min="0" data-tf="tpm" class="tpmin" value="${esc(TFC.tpm)}"></label><span style="flex:1"></span><button class="btn p" data-a="tpsave">Save yarn</button><button class="btn" data-a="tpnew">New yarn</button></div>${TFC.id?'<small style="color:var(--mut)">You are editing a saved yarn — Save yarn updates it.</small>':''}<div class="tabs" style="margin-top:10px"><button data-a="tptab" data-t="details" class="${tfTab!='note'?'on':''}">Details</button><button data-a="tptab" data-t="note" class="${tfTab=='note'?'on':''}">Note page${(TFC.nb&&TFC.nb.pages&&TFC.nb.pages.length>1)?' ('+TFC.nb.pages.length+')':''}</button></div>${tfTab=='note'?`<div class="nb" data-nb="tfo" style="margin-top:8px">${nbHTML('tfo',false)}</div>`:`<div id="tfform">${tfForm()}</div>`}</div>
+ <div class="card"><div class="p-gh"><b>Saved yarns <span id="tfn">(${TFOS.length})</span></b><span class="p-sp"></span><input id="tfq" placeholder="Search yarn name…" style="max-width:240px"></div><div id="tfl">${tfList('')}</div></div>`;
 const vNote=()=>`<h1>Note</h1><p class="sub">A notebook for anything you want to write or paste. Make as many pages as you like; they save automatically.</p><div class="card"><div class="nb" data-nb="main">${nbHTML('main',false)}</div></div>`;
 let tfT=null;
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='tfq'){$('#tfl').innerHTML=tfList(t.value);return}if(!t.dataset||t.dataset.tf===undefined||!document.getElementById('tfform'))return;tfSet(t.dataset.tf,t.value);tfLive();clearTimeout(tfT);tfT=setTimeout(tfSave,300)});
-const TP={tpbadd(d){TFC[d.part].push({mm:'',n:''});tfSave();$('#tfform').innerHTML=tfForm();tfLive()},
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='tfq'){$('#tfl').innerHTML=tfList(t.value);return}if(!t.dataset||t.dataset.tf===undefined||!document.getElementById('tfpage'))return;tfSet(t.dataset.tf,t.value);tfLive();clearTimeout(tfT);tfT=setTimeout(tfSave,300)});
+const TP={tptab(d){nbFlush();tfTab=d.t;render()},tpnotes(d){const r=TFOS.find(x=>String(x.id)===String(d.id));if(!r)return;TFC=tfFix(tfCl(r.s));TFC.name=r.name;TFC.id=r.id;tfSave();tfTab='note';render()},
+ tpbadd(d){TFC[d.part].push({mm:'',n:''});tfSave();$('#tfform').innerHTML=tfForm();tfLive()},
  tpbdel(d){if(TFC[d.part].length>1)TFC[d.part].splice(+d.j,1);tfSave();$('#tfform').innerHTML=tfForm();tfLive()},
- tpnew(){TFC=tfRecDef();tfSave();render()},
- tpsave(){const nm=String(TFC.name||'').trim();if(!nm)return alert('Enter the yarn name first.');const ex=TFOS.find(x=>String(x.name).trim().toLowerCase()===nm.toLowerCase());if(ex&&ex.id!==TFC.id&&!confirm('A TFO for "'+ex.name+'" is already saved. Replace it?'))return;
+ tpnew(){nbFlush();TFC=tfRecDef();tfSave();tfTab='details';render()},
+ tpsave(){const nm=String(TFC.name||'').trim();if(!nm)return alert('Enter the yarn name first.');const ex=TFOS.find(x=>String(x.name).trim().toLowerCase()===nm.toLowerCase());if(ex&&ex.id!==TFC.id&&!confirm('A saved yarn "'+ex.name+'" already exists. Replace it?'))return;
   const id=ex?ex.id:(TFC.id||Date.now()+'-'+Math.random().toString(36).slice(2,5)),sv=tfCl(TFC);delete sv.id;sv.name=nm;const rec={id,u:Date.now(),name:nm,s:sv},i=TFOS.findIndex(x=>x.id===id);if(i>=0)TFOS[i]=rec;else TFOS.push(rec);TFC.id=id;TFC.name=nm;tfSave();
-  const l=$('#tfl');if(l)l.innerHTML=tfList(($('#tfq')||{}).value||'');const c=$('#tfn');if(c)c.textContent='('+TFOS.length+')';alert('TFO saved: '+nm)},
- tpload(d){const r=TFOS.find(x=>String(x.id)===String(d.id));if(!r)return;TFC=tfFix(tfCl(r.s));TFC.name=r.name;TFC.id=r.id;tfSave();render()},
- tpdel(d){const r=TFOS.find(x=>String(x.id)===String(d.id));if(!r||!confirm('Delete the saved TFO "'+r.name+'"?'))return;if(window.DriveSync)DriveSync.tomb2('tfo',r.id);TFOS=TFOS.filter(x=>x!==r);if(TFC.id===r.id)delete TFC.id;tfSave();render()}};
+  const l=$('#tfl');if(l)l.innerHTML=tfList(($('#tfq')||{}).value||'');const c=$('#tfn');if(c)c.textContent='('+TFOS.length+')';alert('Yarn saved: '+nm)},
+ tpload(d){const r=TFOS.find(x=>String(x.id)===String(d.id));if(!r)return;TFC=tfFix(tfCl(r.s));TFC.name=r.name;TFC.id=r.id;tfSave();tfTab='details';render()},
+ tpdel(d){const r=TFOS.find(x=>String(x.id)===String(d.id));if(!r||!confirm('Delete the saved yarn "'+r.name+'"?'))return;if(window.DriveSync)DriveSync.tomb2('tfo',r.id);TFOS=TFOS.filter(x=>x!==r);if(TFC.id===r.id)delete TFC.id;tfSave();render()}};
 
 /* ---------- weft lattice ---------- */
 const lcode=i=>{let t='',k=i;do{t=String.fromCharCode(65+k%26)+t;k=Math.floor(k/26)-1}while(k>=0);return t};
